@@ -109,3 +109,32 @@ jobs:
           ap0.webp ap10.webp ap101.webp ap102.webp ap103.webp ap104.webp
           ap109.webp ap11.webp ap23.webp ap27.webp ap28.webp ap31.webp ap32.webp
           ap35.webp ap37.webp ap39.webp ap40.webp ap51.webp ap59.webp ap63.webp
+          ap66.webp ap67.webp ap87.webp ap9.webp
+          cd1.webp cd13.webp cd14.webp cd15.webp cd24.webp cd25.webp cd61.webp cd65.webp
+          d113_05.webp d114_07.webp d43_04.webp d47_00.webp d48_03.webp d48_04.webp d48_05.webp
+          front-31281239.webp front-32372394.webp front-35906242.webp front-36575767.webp
+          front-38368698.webp front-38379462.webp front-38380614.webp front-38380677.webp
+          hi112_1.webp hi112_2.webp hi19_3.webp hi52_7.webp hi81_0.webp hi81_4.webp
+          im1_1.webp im1_2.webp im57_3.webp im57_5.webp im85_1.webp
+          jacket43.webp jacket48.webp jacket60.webp jacket76.webp jacket85.webp jacket86.webp
+          jj3.webp jojo-reverse.svg mo62.webp
+          persona-label-38.webp persona-label-39.webp persona-label-50.webp
+          persona-label-51.webp persona-label-54.webp persona-label-55.webp
+          persona-label-58.webp persona-label-59.webp persona-label-62.webp persona-label-63.webp
+          skate-story-red-lp.webp ve106.webp ve91.webp vi96.webp vi97.webp
+          we16.webp we26.webp we42.webp we46.webp we57.webp we69.webp we70.webp we77.webp we86.webp
+          """.split())
+
+          copy_all(assets)
+          (output / ".nojekyll").touch()
+          print(f"Copied {len(pages | assets)} public gallery files.")
+          PY
+
+      - name: Upload gallery
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: gallery
+
+      - name: Publish gallery
+        id: deploy
+        uses: actions/deploy-pages@v4
