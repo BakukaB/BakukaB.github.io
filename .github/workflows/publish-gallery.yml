@@ -43,7 +43,7 @@ jobs:
                   return None
 
           def copy_file(name):
-              url = source + "/" + quote(name, safe="/")
+                            url = source + ("/" if name == "index.html" else "/" + quote(name, safe="/"))
               for attempt in range(4):
                   try:
                       req = Request(url, headers={"User-Agent": "LeVinylGalleryMirror/1.0"})
