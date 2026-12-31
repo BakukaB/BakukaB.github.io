@@ -1,0 +1,111 @@
+name: Publish Le Vinyl Gallery
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/publish-gallery.yml"]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Copy the public gallery
+        run: |
+          python3 - <<'PY'
+          import json
+          import re
+          import time
+          from concurrent.futures import ThreadPoolExecutor
+          from pathlib import Path
+          from urllib.parse import quote
+          from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+          source = "https://le-vinyl-gallery.mightyhen2048.chatgpt.site"
+          output = Path("gallery")
+          output.mkdir()
+
+          class NoRedirect(HTTPRedirectHandler):
+              def redirect_request(self, *args, **kwargs):
+                  return None
+
+          def copy_file(name):
+              url = source + "/" + quote(name, safe="/")
+              for attempt in range(4):
+                  try:
+                      req = Request(url, headers={"User-Agent": "LeVinylGalleryMirror/1.0"})
+                      with build_opener(NoRedirect).open(req, timeout=45) as response:
+                          data = response.read()
+                          kind = response.headers.get_content_type()
+                      if not data or (name != "index.html" and kind == "text/html"):
+                          raise ValueError(f"Unexpected response for {name}")
+                      if name == "index.html":
+                          page = data.decode("utf-8")
+                          if "<title>Le Vinyl Gallery</title>" not in page:
+                              raise ValueError("Gallery homepage unavailable")
+                          page = re.sub(
+                              r"<script\b[^>]*>(?:(?!</script>).)*__CF\$cv\$params(?:(?!</script>).)*</script>",
+                              "", page, flags=re.S
+                          )
+                          data = page.encode("utf-8")
+                      destination = output / name
+                      destination.parent.mkdir(parents=True, exist_ok=True)
+                      destination.write_bytes(data)
+                      return
+                  except Exception:
+                      if attempt == 3:
+                          raise
+                      time.sleep(2 ** attempt)
+
+          def copy_all(paths):
+              with ThreadPoolExecutor(max_workers=6) as pool:
+                  list(pool.map(copy_file, sorted(paths)))
+
+          pages = set("""
+          index.html browse.js catalog.js collection.js cover-accents.js
+          desktop.css gallery-details.js gallery-trifold.css gallery-trifold.js
+          paper.css paper.js pressing-sources.js releases.js review.js
+          robots.txt workspace-tools.css
+          """.split())
+          copy_all(pages)
+
+          scripts = "\n".join(p.read_text() for p in output.glob("*.js"))
+          assets = set(re.findall(
+              r"\b(?:art|covers|plates)/[\w/.-]+\.(?:jpg|png|webp|jpeg|avif|svg)",
+              scripts
+          ))
+
+          raw = (output / "collection.js").read_text().split(" = ", 1)[1]
+          collection, _ = json.JSONDecoder().raw_decode(raw)
+          for record in collection:
+              release = record["id"]
+              assets.add(f"thumbs/{release}.webp")
+              assets.add(f"thumbs/320/{release}.webp")
+
+          omitted = {24, 27, 32, 35, 44, 47, 64, 67, 84, 87}
+          assets.update(f"art/p{i:03}.jpg" for i in range(21, 104) if i not in omitted)
+          assets.update("type/" + name for name in """
+          IBMPlexSans_400Regular.ttf IBMPlexSans_700Bold.ttf
+          Manrope_400Regular.ttf ibm-plex-sans.txt manrope.txt
+          """.split())
+
+          assets.update("plates/" + name for name in """
+          100_0_2.webp 110_1_14.webp 110_1_15.webp 110_1_16.webp 110_1_17.webp
+          76_0.webp 76_1.webp 87_1_21.webp
+          al107.webp al41.webp al45.webp al61.webp al76.webp al99.webp
+          ap0.webp ap10.webp ap101.webp ap102.webp ap103.webp ap104.webp
+          ap109.webp ap11.webp ap23.webp ap27.webp ap28.webp ap31.webp ap32.webp
+          ap35.webp ap37.webp ap39.webp ap40.webp ap51.webp ap59.webp ap63.webp
